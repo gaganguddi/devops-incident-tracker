@@ -1,0 +1,18 @@
+# Secrets - never commit these
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Personal files (not part of the project)
+*.pdf
+text.txt
