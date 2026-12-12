@@ -4,7 +4,9 @@
 
 A full-stack MERN application that gives a DevOps team one place to **report, assign, track and resolve production incidents**, with a full audit timeline for every incident.
 
-> **Live demo:** _add your Vercel URL here_ · **API:** _add your Render URL here_
+> **Live demo:** https://devops-incident-tracker.vercel.app · **API:** https://incident-tracker-api-nuh2.onrender.com/api/health
+>
+> The API runs on Render's free plan, so the first request after a quiet period can take about 50 seconds while it wakes up.
 > **Demo logins** (password `Demo@12345`): `admin@demo.com` (admin) · `priya@demo.com` (member)
 
 ![Dashboard](docs/screenshots/dashboard.png)
