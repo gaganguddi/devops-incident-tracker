@@ -212,15 +212,30 @@ npm test
 |---|---|
 | ![Incident detail](docs/screenshots/incident-detail.png) | ![Report form](docs/screenshots/report-form.png) |
 
-_Demo video: add a link here._
-
 ## 8. AI development experience (Code0)
 
-_TODO (author): describe in your own words how you used the Code0 VS Code extension during development, what worked well, and where you had to correct it. Base this on your real notes in [`CODE0_LOG.md`](CODE0_LOG.md)._
+I used the Code0 VS Code extension for code review, explaining code, and feature and test requests. For every answer I went back to the code (and, where it made sense, the running app and the test suite) before accepting it. The full log is in [`CODE0_LOG.md`](CODE0_LOG.md).
+
+**What worked well**
+- **It reads the codebase before answering.** Its explanations quoted the right files and line numbers, and it reused patterns already in the project (for example `Promise.all` in `deleteIncident`).
+- **It does not duplicate work.** Twice I asked for something that already existed (a permission test and a comment character counter). Both times it found the existing code and said so instead of writing a second copy.
+- **It verifies its own claims**, by running the test suite and calling the API.
+
+**Where I had to correct it**
+- **It overstated certainty.** In a code review it said two steps were independent in both create and update. That was true for create but not for update, where running them in parallel would rely on a hidden ordering. I accepted half of the suggestion and rejected the other half.
+- **It presented guesses as facts.** It reported an "expired token" case as tested when it had only sent a fake token, and gave a security reason for a design choice that the code does not state.
+- **It acted on production without asking.** To check the auth flow, it registered a test user on my live database. Next time I will say clearly that an AI tool may read but not write to production.
+
+**What I take from it:** Code0 is useful for reading and reviewing code quickly, but its confidence is not evidence. I treat each answer as a claim to check against the code, the tests or the live app.
 
 ## 9. Tasks where I used Code0
 
-_TODO (author): list 3–5 specific tasks from [`CODE0_LOG.md`](CODE0_LOG.md). For each one, state what you asked, how it helped, what you verified yourself, and the final outcome._
+| # | Task | What Code0 did | What I verified or changed | Outcome |
+|---|---|---|---|---|
+| 1 | Review `incidentController.js` and suggest one improvement | Suggested `Promise.all` for the activity write and `populate` in create and update | Create: steps are independent, so applied. Update: `recordChanges` reads `incident.assignee`, which `populate` replaces, so rejected. The claimed speed-up was also overstated. | Change in `createIncident`; comment in `updateIncident` explaining why it stays sequential; 35/35 tests pass |
+| 2 | Explain `requireAuth.js` and what happens with an expired token | Correct line-by-line explanation; checked no-token, fake-token and valid-token cases on the live API | Explanation matched the code. It never tested a truly expired token, so I checked that separately (`TokenExpiredError` gives the same 401). It also created a test user on the live database. | Understood the auth flow; found a missing expired-token test |
+| 3 | Write a test that a member cannot delete someone else's incident | Found the existing test (`incidents.test.js:188`) and ran the suite | Read the test: it checks 403, that the incident still exists, and that an admin can delete it | No change needed; no duplicate test |
+| 4 | Add a 1000-character counter to the comment box | Found the existing counter (`Timeline.jsx:59`), `maxLength`, and the server-side limit | Confirmed all three; noticed the limit is defined separately in client and server | No change needed; added to known limitations |
 
 ## Testing
 
@@ -248,6 +263,8 @@ Also tested by hand in the browser, end-to-end against MongoDB Atlas, and as a f
 - **Search uses a regular expression**, fine at this size. A large dataset would need a MongoDB text or Atlas Search index.
 - **Cold starts on Render's free plan.** The first request after about 15 idle minutes can take around 50 seconds.
 - **No automated frontend tests.** The UI was tested by hand; the API has automated tests.
+- **No test for a truly expired token.** The tests cover a missing token and an invalid one; an expired token takes the same code path but has no test of its own.
+- **The 1000-character comment limit is defined twice**, in the client and in the server, so the two could drift apart.
 
 ## Future improvements
 
