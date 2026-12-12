@@ -166,9 +166,11 @@ async function createIncident(req, res) {
   await ensureAssigneeExists(req.body.assignee);
 
   const incident = await Incident.create({ ...req.body, reportedBy: req.user._id });
-  await activityService.recordCreated(incident, req.user);
-
-  await incident.populate(POPULATE_USERS);
+  // Independent steps (Activity write vs. User read), so run them together.
+  await Promise.all([
+    activityService.recordCreated(incident, req.user),
+    incident.populate(POPULATE_USERS),
+  ]);
   res.status(201).json({ data: incident });
 }
 
@@ -191,8 +193,9 @@ async function updateIncident(req, res) {
   const before = activityService.snapshot(incident);
   incident.set(req.body);
   await incident.save(); // save() runs the schema validators and the resolvedAt hook
+  // Keep these sequential: recordChanges reads incident.assignee as an id,
+  // and populate() replaces it with a user object.
   await activityService.recordChanges(before, incident, req.user);
-
   await incident.populate(POPULATE_USERS);
   res.json({ data: incident });
 }
